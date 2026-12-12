@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Staff - Laundry Pejoy</title>
+<link rel="stylesheet" href="style.css">
+<style>
+
+        .transaction-list-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .transaction-list-header h2 {
+            margin: 0;
+        }
+
+        .transaction-list-header button {
+            flex-shrink: 0;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 18px;
+            background: #41BEDB;
+            color: #FFF9E8;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .transaction-toolbar {
+            display: flex;
+            gap: 10px;
+            margin: 0 0 20px;
+        }
+
+        .transaction-toolbar input {
+            width: 100%;
+            flex: 1;
+            min-width: 0;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+
+        .transaction-toolbar button,
+        .modal-actions button {
+            border: none;
+            border-radius: 8px;
+            padding: 12px 18px;
+            background: #35b5c4;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal-box {
+            background: white;
+            width: 100%;
+            max-width: 650px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 30px;
+            border-radius: 16px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+        }
+
+        .close-modal {
+            border: none;
+            background: none;
+            font-size: 26px;
+            cursor: pointer;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #ddd;
+            border-radius: 9px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+
+        .service-description {
+            color: #888;
+            font-size: 14px;
+            margin-top: 6px;
+        }
+
+        .price-box {
+            background: #f0faf8;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 25px 0;
+        }
+
+        .price-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 10px 0;
+        }
+
+        .price-total {
+            border-top: 1px solid #ddd;
+            padding-top: 15px;
+            color: #ad4d73;
+            font-weight: bold;
+            font-size: 20px;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        .modal-actions .cancel-button {
+            background: #888;
+        }
+
+        .status-pending {
+            color: #ad4d73;
+            font-weight: bold;
+        }
+
+        .status-paid {
+            color: #269b78;
+            font-weight: bold;
+        }
+
+        .order-status {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .order-in-progress {
+            color: #9a6a12;
+            background: #fff3d6;
+        }
+
+        .order-completed {
+            color: #21845f;
+            background: #e1f5ec;
+        }
+
+        .status-action-button {
+            border: none;
+            border-radius: 7px;
+            padding: 9px 12px;
+            background: #35b5c4;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .status-action-button.reopen {
+            background: #ad4d73;
+        }
+
+        /* CUSTOM TOAST NOTIFICATION */
+        .toast-notification {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            z-index: 2000;
+            width: min(360px, calc(100% - 40px));
+            padding: 16px 18px;
+            border-radius: 12px;
+            background: #fff;
+            color: #263238;
+            box-shadow: 0 8px 28px rgba(0,0,0,.18);
+            border-left: 5px solid #269b78;
+            opacity: 0;
+            transform: translateY(-12px);
+            pointer-events: none;
+            transition: opacity .25s ease, transform .25s ease;
+        }
+
+        .toast-notification.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast-notification.error {
+            border-left-color: #ad4d73;
+        }
+
+        .toast-notification strong {
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .toast-notification p {
+            margin: 0;
+            font-size: 14px;
+            line-height: 1.5;
+            white-space: pre-line;
+        }
+
+        /* CUSTOM STATUS CONFIRMATION */
+        .confirm-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 1500;
+            background: rgba(0,0,0,.45);
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .confirm-box {
+            width: 100%;
+            max-width: 400px;
+            padding: 26px;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 12px 35px rgba(0,0,0,.2);
+        }
+
+        .confirm-box h3 {
+            margin: 0 0 10px;
+            color: #263238;
+        }
+
+        .confirm-box p {
+            margin: 0 0 22px;
+            color: #666;
+            line-height: 1.5;
+        }
+
+        .confirm-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .confirm-actions button {
+            border: none;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .confirm-cancel {
+            background: #eee;
+            color: #555;
+        }
+
+        .confirm-yes {
+            background: #35b5c4;
+            color: white;
+        }
+
+        @media(max-width: 600px) {
+            .transaction-toolbar {
+                flex-direction: column;
+            }
+
+            .modal-box {
+                padding: 20px;
+            }
+        }
+
+        /* TRANSACTIONS PAGE — MATCH DASHBOARD VISUAL STYLE */
+        .transaction-toolbar input {
+            font-family: Inter, sans-serif;
+            color: #263F4B;
+            background: #FFFEFA;
+            border: 1px solid #D9E5E3;
+            outline: none;
+        }
+
+        .transaction-toolbar input:focus,
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: #41BEDB;
+            box-shadow: 0 0 0 3px rgba(65, 190, 219, .15);
+        }
+
+        .transaction-toolbar button,
+        .modal-actions button,
+        .status-action-button,
+        .confirm-yes {
+            background: #41BEDB;
+            transition: .2s ease;
+        }
+
+        .transaction-toolbar button:hover,
+        .modal-actions button:hover,
+        .status-action-button:hover,
+        .confirm-yes:hover {
+            background: #2AAAC8;
+        }
+
+        .modal-box,
+        .confirm-box {
+            color: #263F4B;
+            box-shadow: 0 14px 40px rgba(38, 63, 75, .16);
+        }
+
+        .modal-header h2 {
+            color: #AD3D65;
+            font-family: 'Matcha Block', sans-serif;
+            font-size: 30px;
+            font-weight: 400;
+        }
+
+        .close-modal {
+            color: #AD3D65;
+        }
+
+        .form-group label {
+            color: #263F4B;
+        }
+
+        .form-group input,
+        .form-group select {
+            font-family: Inter, sans-serif;
+            color: #263F4B;
+            background: #FFFEFA;
+            border: 1px solid #D9E5E3;
+        }
+
+        .price-box {
+            background: #EAF8F8;
+        }
+
+        .price-total {
+            border-top-color: #CDE5E7;
+            color: #AD3D65;
+        }
+
+        .modal-actions .cancel-button {
+            background: #E9E9E9;
+            color: #555;
+        }
+
+        .modal-actions .cancel-button:hover {
+            background: #DCDCDC;
+        }
+
+        .status-pending {
+            color: #AD3D65;
+        }
+
+        .status-paid {
+            color: #21845F;
+        }
+
+        .status-action-button.reopen {
+            background: #AD3D65;
+        }
+
+        .status-action-button.reopen:hover {
+            background: #923252;
+        }
+
+        .confirm-box h3 {
+            color: #AD3D65;
+        }
+
+        .confirm-yes {
+            color: #fff;
+        }
+
+        .confirm-cancel {
+            background: #F0EEE8;
+        }
+
+        .confirm-cancel:hover {
+            background: #E4E1D9;
+        }
+
+        .table-container {
+            min-width: 0;
+        }
+
+        .table-container table {
+            min-width: 980px;
+        }
+
+        .transaction-toolbar button {
+            white-space: nowrap;
+        }
+
+        @media(max-width: 600px) {
+            .transaction-toolbar {
+                flex-direction: column;
+            }
+
+            .transaction-toolbar button {
+                width: 100%;
+            }
+
+            .modal-box {
+                padding: 20px;
+            }
+
+            .modal-header h2 {
+                font-size: 26px;
+            }
+
+            .modal-actions {
+                flex-wrap: wrap;
+            }
+        }
+
+    
+
+/* Staff-specific modal and form styling */
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);justify-content:center;align-items:center;padding:20px;z-index:1000}
+.modal.show{display:flex}
+.modal-box{background:#fff;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;padding:30px;border-radius:16px}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}
+.modal-header h2{margin:0;color:#263F4B;font:700 22px Inter,Arial,sans-serif}
+.close-button{border:0;background:transparent;color:#263F4B;font-size:26px;cursor:pointer}
+.form-group{margin-bottom:18px}
+.form-group label{display:block;margin-bottom:8px;color:#263F4B;font-weight:700}
+.form-group input,.form-group select{width:100%;box-sizing:border-box;padding:13px;border:1px solid #ddd;border-radius:9px;font:14px Inter,Arial,sans-serif}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:#41BEDB}
+.form-buttons{display:flex;justify-content:flex-end;gap:12px}
+.form-buttons button{border:0;border-radius:8px;padding:12px 18px;font:700 13px Inter,Arial,sans-serif;cursor:pointer}
+.cancel-button{background:#e9e9e9;color:#555}.save-button{background:#41BEDB;color:#fff}
+.message{margin:10px 0}.error-form{color:#b44362}.success-form{color:#21845f}
+.status-badge{display:inline-block;padding:6px 12px;border-radius:20px;font-size:12px;font-weight:700;white-space:nowrap}
+.status-active{background:#e1f6ed;color:#21845f}.status-inactive{background:#fce8ed;color:#b44362}
+.action-buttons{display:flex;gap:8px}
+.edit-button,.delete-button{border:0;border-radius:7px;padding:9px 13px;font:700 13px Inter,Arial,sans-serif;cursor:pointer}
+.edit-button{background:#e5f5f5;color:#258c99}.delete-button{background:#fce8ed;color:#b44362}
+.empty-message{text-align:center;padding:30px;color:#888}.error-message{color:#b44362;margin-bottom:15px}
+#errorMessage:empty{display:none}
+/* Exact Transactions list/search geometry */
+.transaction-list-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+.transaction-list-header h2{margin:0;color:#263F4B;font:700 20px Inter,Arial,sans-serif}
+.transaction-list-header button{flex-shrink:0;border:0;border-radius:8px;padding:12px 18px;background:#41BEDB;color:#FFF9E8;font:700 13px Inter,Arial,sans-serif;cursor:pointer}
+.transaction-toolbar{display:flex;gap:10px;margin:0 0 20px}
+.transaction-toolbar input{width:100%;flex:1;min-width:0;box-sizing:border-box;padding:12px;border:1px solid #ddd;border-radius:8px;font:13.333px Inter,Arial,sans-serif}
+.table-container table{width:100%;min-width:1100px;border-collapse:collapse}
+.table-container th{background:#DDF3F3;color:#263F4B;text-align:left;padding:13px 14px;font:700 13px Inter,Arial,sans-serif}
+.table-container td{padding:16px 14px;border-bottom:1px solid #eee;color:#666;font:14px Inter,Arial,sans-serif}
+.delete-modal-box h2{color:#AD3D65;font:700 25px Inter,Arial,sans-serif}
+@media(max-width:700px){.transaction-list-header{flex-wrap:wrap}}
+
+
+/* ===== STAFF MODALS / TOAST RESTORED ===== */
+/* Shared modal overlay */
+#staffModal.modal,
+#deleteModal.modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(38, 63, 75, 0.48);
+}
+#staffModal.modal.show,
+#deleteModal.modal.show {
+    display: flex;
+}
+#staffModal .modal-box {
+    width: min(520px, 100%);
+    max-height: 90vh;
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 30px;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 12px 40px rgba(0,0,0,.12);
+}
+#staffModal .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 0 25px;
+}
+#staffModal .modal-header h2 {
+    margin: 0;
+    color: #263F4B;
+    font: 700 22px Inter, Arial, sans-serif;
+}
+#staffModal .close-button {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: #263F4B;
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+}
+#staffModal .form-group {
+    margin: 0 0 18px;
+}
+#staffModal .form-group label {
+    display: block;
+    margin: 0 0 8px;
+    color: #263F4B;
+    font: 700 15px Inter, Arial, sans-serif;
+}
+#staffModal .form-group input,
+#staffModal .form-group select {
+    display: block;
+    width: 100%;
+    height: 46px;
+    box-sizing: border-box;
+    padding: 0 14px;
+    border: 1px solid #ddd;
+    border-radius: 9px;
+    background: #fffefa;
+    color: #263F4B;
+    font: 14px Inter, Arial, sans-serif;
+}
+#staffModal .form-group input::placeholder {
+    color: #999;
+}
+#staffModal .form-group input:focus,
+#staffModal .form-group select:focus {
+    outline: none;
+    border-color: #41BEDB;
+    box-shadow: 0 0 0 3px rgba(65,190,219,.13);
+}
+#staffModal .form-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 18px;
+}
+#staffModal .form-buttons button {
+    min-width: 82px;
+    border: 0;
+    border-radius: 9px;
+    padding: 12px 18px;
+    font: 700 13px Inter, Arial, sans-serif;
+    cursor: pointer;
+}
+#staffModal .cancel-button {
+    background: #e9e9e9;
+    color: #555;
+}
+#staffModal .save-button {
+    background: #41BEDB;
+    color: #fff;
+}
+#staffModal .message,
+#deleteModal .message {
+    margin: 12px 0 0;
+    font: 13px Inter, Arial, sans-serif;
+}
+
+/* Delete confirmation: compact icon and centered card like Customers */
+#deleteModal .delete-modal-box {
+    width: min(430px, 100%);
+    box-sizing: border-box;
+    padding: 30px;
+    border-radius: 16px;
+    background: #fff;
+    text-align: center;
+    box-shadow: 0 12px 40px rgba(0,0,0,.12);
+}
+#deleteModal .trash-icon {
+    width: 78px;
+    height: 78px;
+    margin: 0 auto 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #FCE8ED;
+    color: #C04D72;
+}
+#deleteModal .trash-icon svg {
+    display: block;
+    width: 34px;
+    height: 34px;
+    max-width: 34px;
+    max-height: 34px;
+    stroke: currentColor;
+}
+#deleteModal h2 {
+    margin: 0 0 10px;
+    color: #AD3D65;
+    font: 700 25px Inter, Arial, sans-serif;
+}
+#deleteModal .delete-description {
+    margin: 0 0 24px;
+    color: #777;
+    font: 15px/1.5 Inter, Arial, sans-serif;
+}
+#deleteModal .delete-staff-name {
+    color: #AD3D65;
+    font-weight: 700;
+}
+#deleteModal .delete-modal-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+}
+#deleteModal .delete-modal-buttons button {
+    min-width: 120px;
+    border: 0;
+    border-radius: 9px;
+    padding: 12px 18px;
+    font: 700 13px Inter, Arial, sans-serif;
+    cursor: pointer;
+}
+#deleteModal .delete-modal-buttons .cancel-button {
+    background: #e9e9e9;
+    color: #555;
+}
+#deleteModal .confirm-delete-button {
+    background: #C04D72;
+    color: #fff;
+}
+
+/* Toast notification */
+#toast.toast {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    z-index: 3000;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: min(360px, calc(100vw - 48px));
+    box-sizing: border-box;
+    padding: 16px 18px;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 8px 28px rgba(0,0,0,.16);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-10px);
+    transition: .25s ease;
+}
+#toast.toast.show {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+#toast .toast-icon {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #E1F6ED;
+    color: #21845F;
+    font-size: 20px;
+    font-weight: 700;
+}
+#toast .toast-content h3 {
+    margin: 0 0 4px;
+    color: #263F4B;
+    font: 700 15px Inter, Arial, sans-serif;
+}
+#toast .toast-content p {
+    margin: 0;
+    color: #777;
+    font: 13px/1.4 Inter, Arial, sans-serif;
+}
+
+/* Logout confirmation */
+#logoutModal.logout-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 2500;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(38,63,75,.48);
+}
+#logoutModal.logout-modal.show {
+    display: flex;
+}
+#logoutModal .logout-modal-content {
+    width: min(430px, 100%);
+    box-sizing: border-box;
+    padding: 30px;
+    border-radius: 16px;
+    background: #fff;
+    text-align: center;
+    box-shadow: 0 12px 40px rgba(0,0,0,.12);
+}
+#logoutModal .logout-icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #FCE8ED;
+    color: #C04D72;
+    font-size: 28px;
+}
+#logoutModal h2 {
+    margin: 0 0 10px;
+    color: #AD3D65;
+    font: 700 24px Inter, Arial, sans-serif;
+}
+#logoutModal p {
+    margin: 0 0 22px;
+    color: #777;
+    font: 14px/1.5 Inter, Arial, sans-serif;
+}
+#logoutModal .logout-actions {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+}
+#logoutModal .logout-actions button {
+    min-width: 120px;
+    border: 0;
+    border-radius: 9px;
+    padding: 12px 18px;
+    font: 700 13px Inter, Arial, sans-serif;
+    cursor: pointer;
+}
+#logoutModal .logout-cancel-button {
+    background: #e9e9e9;
+    color: #555;
+}
+#logoutModal .logout-confirm-button {
+    background: #C04D72;
+    color: #fff;
+}
+@media(max-width:520px) {
+    #staffModal .modal-box { padding: 22px; }
+    #deleteModal .delete-modal-box,
+    #logoutModal .logout-modal-content { padding: 24px; }
+}
+
+</style>
+<style>
+
+/* Add/Edit Staff modal title — match the Add Service modal */
+#staffModal #modalTitle {
+    font-family: "Matcha Block", sans-serif !important;
+    color: #AD3D65 !important;
+    font-size: 30px !important;
+    font-weight: normal !important;
+    text-transform: uppercase;
+    line-height: 1.15;
+    margin: 0;
+}
+
+</style>
+</head>
+<body>
+<div class="dashboard-container">
+<aside class="sidebar">
+    <div class="sidebar-logo"><img src="./image/logo-pejoy.png" alt="Pejoy Logo"></div>
+    <nav>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="transactions.html">Transactions</a>
+        <a href="customers.html">Customers</a>
+        <a href="services.html">Services</a>
+        <a href="payments.html">Payments</a>
+        <a href="transactionlogs.html">Transaction Logs</a>
+        <a href="outlets.html">Outlets</a>
+        <a href="staff.html" class="active">Staff</a>
+        <a href="discounts.html">Discounts</a>
+    </nav>
+    <div class="sidebar-bottom">
+        <img src="./image/cat-logout.png" alt="Pejoy Cat" class="cat-logout">
+        <a href="#" id="logoutButton">Log Out</a>
+    </div>
+</aside>
+<main class="main-content">
+<section class="dashboard-content">
+<span id="adminName" hidden>Admin</span>
+<h1>Staff</h1>
+<p class="subtitle">Manage and monitor all laundry staff.</p>
+<!-- SUMMARY CARDS -->
+
+    <div class="summary-container">
+
+        <div class="summary-card">
+            <p>Total Staff</p>
+            <h2 id="totalStaff">0</h2>
+        </div>
+
+        <div class="summary-card">
+            <p>Active Staff</p>
+            <h2 id="activeStaff">0</h2>
+        </div>
+
+        <div class="summary-card">
+            <p>Inactive Staff</p>
+            <h2 id="inactiveStaff">0</h2>
+        </div>
+
+    </div>
+
+    
+<div class="table-container">
+
+        <div class="transaction-list-header">
+            <h2>Staff List</h2>
+
+            <button class="add-button" id="openAddModal">
+                + Add Staff
+            </button>
+        </div>
+
+        <div class="transaction-toolbar">
+<input
+            type="text"
+            id="searchStaff"
+            
+            placeholder="Search staff ID, name, email, role, phone, NIK, outlet, or status..."
+        >
+</div>
+
+        <p id="errorMessage" class="error-message"></p>
+
+        <div class="table-wrapper">
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Staff ID</th>
+                        <th>Staff Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Phone Number</th>
+                        <th>NIK</th>
+                        <th>Outlet</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="staffTable">
+                    <tr>
+                        <td colspan="9" class="empty-message">
+                            Loading staff data...
+                        </td>
+                    </tr>
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+</section>
+</main>
+</div>
+
+<!-- ADD / EDIT STAFF MODAL -->
+
+<div class="modal" id="staffModal">
+    <div class="modal-box">
+
+        <div class="modal-header">
+            <h2 id="modalTitle">Add New Staff</h2>
+            <button class="close-button" id="closeModal">&times;</button>
+        </div>
+
+        <form id="staffForm">
+
+            <div class="form-group">
+                <label for="staffname">Staff Name</label>
+                <input type="text" id="staffname" maxlength="100" placeholder="Example: Kang Rusdi" required>
+            </div>
+
+            <div class="form-group">
+                <label for="staffemail">Email</label>
+                <input type="email" id="staffemail" maxlength="100" placeholder="Example: Rusdi@gmail.com" required>
+            </div>
+
+            <div class="form-group">
+                <label for="staffrole">Role</label>
+                <select id="staffrole" required>
+                    <option value="">Select Role</option>
+                    <option value="Admin">Admin</option>
+                    <option value="Cashier">Cashier</option>
+                    <option value="Supervisor">Supervisor</option>
+                    <option value="Staff">Staff</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="staffstatus">Status</label>
+                <select id="staffstatus" required>
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="staffnum">Phone Number</label>
+                <input type="tel" id="staffnum" maxlength="15" placeholder="Example: 081234567890"
+                    inputmode="numeric" pattern="[0-9]+" required>
+            </div>
+
+            <div class="form-group">
+                <label for="staffnik">NIK (16 digits)</label>
+                <input type="text" id="staffnik" maxlength="16" placeholder="Example: 3573012345678901"
+                    inputmode="numeric" pattern="[0-9]{16}" required>
+            </div>
+
+            <div class="form-group">
+                <label for="outletid">Outlet</label>
+                <select id="outletid" required>
+                    <option value="">Loading outlets...</option>
+                </select>
+            </div>
+
+            <div class="form-buttons">
+
+                <button type="button" class="cancel-button" id="cancelButton">
+                    Cancel
+                </button>
+
+                <button type="submit" class="save-button" id="saveButton">
+                    Save Staff
+                </button>
+
+            </div>
+
+            <p id="formMessage" class="message"></p>
+
+        </form>
+    </div>
+</div>
+
+<!-- DELETE CONFIRMATION MODAL -->
+
+<div class="modal" id="deleteModal">
+    <div class="modal-box delete-modal-box">
+
+        <div class="trash-icon">
+            <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 6h18"/>
+                <path d="M8 6V4h8v2"/>
+                <path d="M19 6l-1 14H6L5 6"/>
+                <path d="M10 11v5"/>
+                <path d="M14 11v5"/>
+            </svg>
+        </div>
+
+        <h2>Delete Staff?</h2>
+
+        <p class="delete-description">
+            Are you sure you want to delete
+            <span class="delete-staff-name" id="deleteStaffName"></span>?
+            This action cannot be undone.
+        </p>
+
+        <div class="delete-modal-buttons">
+
+            <button type="button" class="cancel-button" id="cancelDelete">
+                Cancel
+            </button>
+
+            <button type="button" class="confirm-delete-button" id="confirmDelete">
+                Delete Staff
+            </button>
+
+        </div>
+
+        <p id="deleteMessage" class="message"></p>
+
+    </div>
+</div>
+
+<!-- CUSTOM TOAST -->
+
+<div id="toast" class="toast" role="status" aria-live="polite">
+
+    <div class="toast-icon" id="toastIcon">✓</div>
+
+    <div class="toast-content">
+        <h3 id="toastTitle">Success</h3>
+        <p id="toastMessage"></p>
+    </div>
+
+</div>
+
+
+<!-- LOGOUT CONFIRMATION MODAL -->
+<div class="logout-modal" id="logoutModal">
+    <div class="logout-modal-content">
+        <div class="logout-icon">↪</div>
+        <h2>Log Out?</h2>
+        <p>Are you sure you want to log out from Laundry Pejoy?</p>
+        <div class="logout-actions">
+            <button type="button" class="logout-cancel-button" id="cancelLogout">Cancel</button>
+            <button type="button" class="logout-confirm-button" id="confirmLogout">Log Out</button>
+        </div>
+    </div>
+</div>
+
+
+
+
+<script>
+const API_URL = "http://localhost:3000/api/staff";
+
+let staffMembers = [];
+let outlets = [];
+let editingStaffId = null;
+let selectedStaffId = null;
+
+const modal = document.getElementById("staffModal");
+const deleteModal = document.getElementById("deleteModal");
+const form = document.getElementById("staffForm");
+const formMessage = document.getElementById("formMessage");
+const saveButton = document.getElementById("saveButton");
+const confirmDeleteButton = document.getElementById("confirmDelete");
+const deleteMessage = document.getElementById("deleteMessage");
+
+// CUSTOM TOAST NOTIFICATION
+
+let toastTimeout;
+
+function showToast(message, type = "success") {
+    const toast = document.getElementById("toast");
+    const toastIcon = document.getElementById("toastIcon");
+    const toastTitle = document.getElementById("toastTitle");
+    const toastMessage = document.getElementById("toastMessage");
+
+    clearTimeout(toastTimeout);
+
+    toast.className = "toast " + type;
+
+    toastIcon.textContent =
+        type === "success" ? "✓" : "!";
+
+    toastTitle.textContent =
+        type === "success" ? "Success" : "Error";
+
+    toastMessage.textContent = message;
+
+    toast.classList.add("show");
+
+    toastTimeout = setTimeout(() => {
+        toast.classList.remove("show");
+    }, 3000);
+}
+
+// LOGIN
+
+const username = localStorage.getItem("adminUsername");
+
+if (!username) {
+    window.location.href = "index.html";
+} else {
+    document.getElementById("adminName").textContent = username;
+}
+
+// LOGOUT CONFIRMATION
+
+const logoutButton = document.getElementById("logoutButton");
+const logoutModal = document.getElementById("logoutModal");
+const cancelLogout = document.getElementById("cancelLogout");
+const confirmLogout = document.getElementById("confirmLogout");
+
+logoutButton.addEventListener("click", event => {
+    event.preventDefault();
+    logoutModal.classList.add("show");
+});
+
+cancelLogout.addEventListener("click", () => {
+    logoutModal.classList.remove("show");
+});
+
+confirmLogout.addEventListener("click", () => {
+    localStorage.removeItem("adminUsername");
+    window.location.href = "index.html";
+});
+
+logoutModal.addEventListener("click", event => {
+    if (event.target === logoutModal) {
+        logoutModal.classList.remove("show");
+    }
+});
+
+// ESCAPE HTML
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[character]);
+}
+
+// LOAD OUTLETS
+
+async function loadOutlets() {
+    const select = document.getElementById("outletid");
+
+    try {
+        const response = await fetch("http://localhost:3000/api/outlets");
+
+        if (!response.ok) {
+            throw new Error("Gagal mengambil data outlet.");
+        }
+
+        outlets = await response.json();
+
+        select.innerHTML =
+            '<option value="">Select Outlet</option>' +
+            outlets.map(outlet => `
+                <option value="${escapeHTML(outlet.outletid.trim())}">
+                    ${escapeHTML(outlet.outletname.trim())}
+                    (${escapeHTML(outlet.outletid.trim())})
+                </option>
+            `).join("");
+
+    } catch (error) {
+        console.error(error);
+
+        select.innerHTML =
+            '<option value="">Gagal memuat outlet</option>';
+    }
+}
+
+// LOAD STAFF
+
+async function loadStaff() {
+    const table = document.getElementById("staffTable");
+
+    try {
+        const response = await fetch(API_URL);
+
+        if (!response.ok) {
+            throw new Error("Gagal mengambil data staff.");
+        }
+
+        staffMembers = await response.json();
+
+        updateStaffSummary();
+
+        document.getElementById("errorMessage").textContent = "";
+
+        searchStaff();
+
+    } catch (error) {
+        console.error(error);
+
+        table.innerHTML = `
+            <tr>
+                <td colspan="9" class="empty-message">
+                    Gagal memuat data staff.
+                </td>
+            </tr>
+        `;
+
+        document.getElementById("errorMessage").textContent =
+            error.message;
+    }
+}
+
+// UPDATE STAFF SUMMARY CARDS
+
+function updateStaffSummary() {
+    const activeCount = staffMembers.filter(member =>
+        String(member.staffstatus || "").trim().toLowerCase() === "active"
+    ).length;
+
+    const inactiveCount = staffMembers.filter(member =>
+        String(member.staffstatus || "").trim().toLowerCase() === "inactive"
+    ).length;
+
+    document.getElementById("totalStaff").textContent =
+        staffMembers.length;
+
+    document.getElementById("activeStaff").textContent =
+        activeCount;
+
+    document.getElementById("inactiveStaff").textContent =
+        inactiveCount;
+}
+
+// DISPLAY STAFF
+
+function displayStaff(data) {
+    const table = document.getElementById("staffTable");
+
+    if (data.length === 0) {
+        table.innerHTML = `
+            <tr>
+                <td colspan="9" class="empty-message">
+                    No staff found.
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    table.innerHTML = data.map(member => `
+        <tr>
+            <td>${escapeHTML(member.staffid)}</td>
+
+            <td>${escapeHTML(member.staffname)}</td>
+
+            <td>${escapeHTML(member.staffemail || "-")}</td>
+
+            <td>${escapeHTML(member.staffrole || "-")}</td>
+
+            <td>${escapeHTML(member.staffnum)}</td>
+
+            <td>${escapeHTML(member.staffnik)}</td>
+
+            <td>${escapeHTML(member.outletname || member.outletid)}</td>
+
+            <td>
+                <span class="status-badge ${
+                    String(member.staffstatus || "Active").trim().toLowerCase() === "active"
+                    ? "status-active"
+                    : "status-inactive"
+                }">
+                    ${escapeHTML(member.staffstatus || "Active")}
+                </span>
+            </td>
+
+            <td>
+                <div class="action-buttons">
+
+                    <button
+                        class="edit-button"
+                        data-action="edit"
+                        data-id="${escapeHTML(member.staffid)}">
+                        Edit
+                    </button>
+
+                    <button
+                        class="delete-button"
+                        data-action="delete"
+                        data-id="${escapeHTML(member.staffid)}">
+                        Delete
+                    </button>
+
+                </div>
+            </td>
+        </tr>
+    `).join("");
+}
+
+// SEARCH STAFF
+
+function searchStaff() {
+    const keyword = document
+        .getElementById("searchStaff")
+        .value
+        .toLowerCase()
+        .trim();
+
+    const filtered = staffMembers.filter(member => [
+        member.staffid,
+        member.staffname,
+        member.staffemail,
+        member.staffrole,
+        member.staffnum,
+        member.staffnik,
+        member.outletid,
+        member.outletname,
+        member.staffstatus
+    ].some(value =>
+        String(value ?? "").toLowerCase().includes(keyword)
+    ));
+
+    displayStaff(filtered);
+}
+
+document
+    .getElementById("searchStaff")
+    .addEventListener("input", searchStaff);
+
+// OPEN ADD MODAL
+
+function openAddModal() {
+    editingStaffId = null;
+
+    form.reset();
+
+    document.getElementById("modalTitle").textContent =
+        "Add New Staff";
+
+    saveButton.textContent = "Save Staff";
+
+    formMessage.textContent = "";
+    formMessage.className = "message";
+
+    modal.classList.add("show");
+}
+
+document
+    .getElementById("openAddModal")
+    .addEventListener("click", openAddModal);
+
+// OPEN EDIT MODAL
+
+function openEditModal(member) {
+    editingStaffId = member.staffid;
+
+    document.getElementById("modalTitle").textContent =
+        "Edit Staff";
+
+    document.getElementById("staffname").value =
+        member.staffname.trim();
+
+    document.getElementById("staffemail").value =
+        member.staffemail || "";
+
+    document.getElementById("staffrole").value =
+        member.staffrole || "";
+
+    document.getElementById("staffstatus").value =
+        member.staffstatus || "Active";
+
+    document.getElementById("staffnum").value =
+        member.staffnum.trim();
+
+    document.getElementById("staffnik").value =
+        member.staffnik.trim();
+
+    document.getElementById("outletid").value =
+        member.outletid.trim();
+
+    saveButton.textContent = "Update Staff";
+
+    formMessage.textContent = "";
+    formMessage.className = "message";
+
+    modal.classList.add("show");
+}
+
+// CLOSE MODAL
+
+function closeModal() {
+    modal.classList.remove("show");
+
+    form.reset();
+
+    editingStaffId = null;
+}
+
+document
+    .getElementById("closeModal")
+    .addEventListener("click", closeModal);
+
+document
+    .getElementById("cancelButton")
+    .addEventListener("click", closeModal);
+
+modal.addEventListener("click", event => {
+    if (event.target === modal) {
+        closeModal();
+    }
+});
+
+// EDIT AND DELETE BUTTONS
+
+document.getElementById("staffTable").addEventListener("click", event => {
+    const button = event.target.closest("button[data-action]");
+
+    if (!button) return;
+
+    const staffId = button.dataset.id;
+
+    const member = staffMembers.find(
+        item => item.staffid === staffId
+    );
+
+    if (!member) return;
+
+    if (button.dataset.action === "edit") {
+        openEditModal(member);
+    }
+
+    if (button.dataset.action === "delete") {
+        selectedStaffId = staffId;
+
+        document.getElementById("deleteStaffName").textContent =
+            member.staffname.trim();
+
+        deleteMessage.textContent = "";
+        deleteMessage.className = "message";
+
+        confirmDeleteButton.disabled = false;
+        confirmDeleteButton.textContent = "Delete Staff";
+
+        deleteModal.classList.add("show");
+    }
+});
+
+// CLOSE DELETE MODAL
+
+function closeDeleteModal() {
+    deleteModal.classList.remove("show");
+
+    selectedStaffId = null;
+}
+
+document
+    .getElementById("cancelDelete")
+    .addEventListener("click", closeDeleteModal);
+
+deleteModal.addEventListener("click", event => {
+    if (event.target === deleteModal) {
+        closeDeleteModal();
+    }
+});
+
+// CONFIRM DELETE
+
+confirmDeleteButton.addEventListener("click", async () => {
+    if (!selectedStaffId) return;
+
+    const staffId = selectedStaffId;
+
+    confirmDeleteButton.disabled = true;
+    confirmDeleteButton.textContent = "Deleting...";
+
+    try {
+        const response = await fetch(
+            `${API_URL}/${encodeURIComponent(staffId)}`,
+            {
+                method: "DELETE"
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                result.message || "Gagal menghapus staff."
+            );
+        }
+
+        closeDeleteModal();
+
+        await loadStaff();
+
+        showToast(
+            result.message || "Staff deleted successfully!",
+            "success"
+        );
+
+    } catch (error) {
+        showToast(error.message, "error");
+
+        confirmDeleteButton.disabled = false;
+        confirmDeleteButton.textContent = "Delete Staff";
+    }
+});
+
+// SAVE OR UPDATE STAFF
+
+form.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const staffData = {
+        staffname: document.getElementById("staffname").value.trim(),
+        staffemail: document.getElementById("staffemail").value.trim(),
+        staffrole: document.getElementById("staffrole").value,
+        staffstatus: document.getElementById("staffstatus").value,
+        staffnum: document.getElementById("staffnum").value.trim(),
+        staffnik: document.getElementById("staffnik").value.trim(),
+        outletid: document.getElementById("outletid").value
+    };
+
+    // VALIDATE EMAIL
+
+    if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(staffData.staffemail)) {
+        formMessage.textContent =
+            "Masukkan alamat email yang valid.";
+
+        formMessage.className = "message error-form";
+        return;
+    }
+
+    // VALIDATE ROLE
+
+    if (!staffData.staffrole) {
+        formMessage.textContent =
+            "Silakan pilih role staff.";
+
+        formMessage.className = "message error-form";
+        return;
+    }
+
+    // VALIDATE PHONE NUMBER
+
+    if (!/^[0-9]{1,15}$/.test(staffData.staffnum)) {
+        formMessage.textContent =
+            "Nomor telepon hanya boleh berisi angka, maksimal 15 digit.";
+
+        formMessage.className = "message error-form";
+        return;
+    }
+
+    // VALIDATE NIK
+
+    if (!/^[0-9]{16}$/.test(staffData.staffnik)) {
+        formMessage.textContent =
+            "NIK harus terdiri dari 16 digit angka.";
+
+        formMessage.className = "message error-form";
+        return;
+    }
+
+    // VALIDATE OUTLET
+
+    if (!staffData.outletid) {
+        formMessage.textContent =
+            "Silakan pilih outlet.";
+
+        formMessage.className = "message error-form";
+        return;
+    }
+
+    const isEditing = editingStaffId !== null;
+
+    const url = isEditing
+        ? `${API_URL}/${encodeURIComponent(editingStaffId)}`
+        : API_URL;
+
+    const method = isEditing ? "PUT" : "POST";
+
+    saveButton.disabled = true;
+
+    saveButton.textContent = isEditing
+        ? "Updating..."
+        : "Saving...";
+
+    try {
+        const response = await fetch(url, {
+            method,
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify(staffData)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                result.message || "Gagal menyimpan staff."
+            );
+        }
+
+        closeModal();
+
+        await loadStaff();
+
+        showToast(
+            result.message || (
+                isEditing
+                    ? "Staff updated successfully!"
+                    : "Staff added successfully!"
+            ),
+            "success"
+        );
+
+    } catch (error) {
+        showToast(error.message, "error");
+
+    } finally {
+        saveButton.disabled = false;
+
+        saveButton.textContent = isEditing
+            ? "Update Staff"
+            : "Save Staff";
+    }
+});
+
+// INITIAL LOAD
+
+loadOutlets();
+loadStaff();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,1328 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transactions - Laundry Pejoy</title>
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        .transaction-list-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .transaction-list-header h2 {
+            margin: 0;
+        }
+
+        .transaction-list-header button {
+            flex-shrink: 0;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 18px;
+            background: #41BEDB;
+            color: #FFF9E8;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .transaction-toolbar {
+            display: flex;
+            gap: 10px;
+            margin: 0 0 20px;
+        }
+
+        .transaction-toolbar input {
+            width: 100%;
+            flex: 1;
+            min-width: 0;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+
+        .transaction-toolbar button,
+        .modal-actions button {
+            border: none;
+            border-radius: 8px;
+            padding: 12px 18px;
+            background: #35b5c4;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal-box {
+            background: white;
+            width: 100%;
+            max-width: 650px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 30px;
+            border-radius: 16px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+        }
+
+        .close-modal {
+            border: none;
+            background: none;
+            font-size: 26px;
+            cursor: pointer;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #ddd;
+            border-radius: 9px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+
+        .service-description {
+            color: #888;
+            font-size: 14px;
+            margin-top: 6px;
+        }
+
+        .price-box {
+            background: #f0faf8;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 25px 0;
+        }
+
+        .price-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 10px 0;
+        }
+
+        .price-total {
+            border-top: 1px solid #ddd;
+            padding-top: 15px;
+            color: #ad4d73;
+            font-weight: bold;
+            font-size: 20px;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        .modal-actions .cancel-button {
+            background: #888;
+        }
+
+        .status-pending {
+            color: #ad4d73;
+            font-weight: bold;
+        }
+
+        .status-paid {
+            color: #269b78;
+            font-weight: bold;
+        }
+
+        .order-status {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .order-in-progress {
+            color: #9a6a12;
+            background: #fff3d6;
+        }
+
+        .order-completed {
+            color: #21845f;
+            background: #e1f5ec;
+        }
+
+        .status-action-button {
+            border: none;
+            border-radius: 7px;
+            padding: 9px 12px;
+            background: #35b5c4;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .status-action-button.reopen {
+            background: #ad4d73;
+        }
+
+        /* CUSTOM TOAST NOTIFICATION */
+        .toast-notification {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            z-index: 2000;
+            width: min(360px, calc(100% - 40px));
+            padding: 16px 18px;
+            border-radius: 12px;
+            background: #fff;
+            color: #263238;
+            box-shadow: 0 8px 28px rgba(0,0,0,.18);
+            border-left: 5px solid #269b78;
+            opacity: 0;
+            transform: translateY(-12px);
+            pointer-events: none;
+            transition: opacity .25s ease, transform .25s ease;
+        }
+
+        .toast-notification.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast-notification.error {
+            border-left-color: #ad4d73;
+        }
+
+        .toast-notification strong {
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .toast-notification p {
+            margin: 0;
+            font-size: 14px;
+            line-height: 1.5;
+            white-space: pre-line;
+        }
+
+        /* CUSTOM STATUS CONFIRMATION */
+        .confirm-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 1500;
+            background: rgba(0,0,0,.45);
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .confirm-box {
+            width: 100%;
+            max-width: 400px;
+            padding: 26px;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 12px 35px rgba(0,0,0,.2);
+        }
+
+        .confirm-box h3 {
+            margin: 0 0 10px;
+            color: #263238;
+        }
+
+        .confirm-box p {
+            margin: 0 0 22px;
+            color: #666;
+            line-height: 1.5;
+        }
+
+        .confirm-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .confirm-actions button {
+            border: none;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .confirm-cancel {
+            background: #eee;
+            color: #555;
+        }
+
+        .confirm-yes {
+            background: #35b5c4;
+            color: white;
+        }
+
+        @media(max-width: 600px) {
+            .transaction-toolbar {
+                flex-direction: column;
+            }
+
+            .modal-box {
+                padding: 20px;
+            }
+        }
+
+        /* TRANSACTIONS PAGE — MATCH DASHBOARD VISUAL STYLE */
+        .transaction-toolbar input {
+            font-family: Inter, sans-serif;
+            color: #263F4B;
+            background: #FFFEFA;
+            border: 1px solid #D9E5E3;
+            outline: none;
+        }
+
+        .transaction-toolbar input:focus,
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: #41BEDB;
+            box-shadow: 0 0 0 3px rgba(65, 190, 219, .15);
+        }
+
+        .transaction-toolbar button,
+        .modal-actions button,
+        .status-action-button,
+        .confirm-yes {
+            background: #41BEDB;
+            transition: .2s ease;
+        }
+
+        .transaction-toolbar button:hover,
+        .modal-actions button:hover,
+        .status-action-button:hover,
+        .confirm-yes:hover {
+            background: #2AAAC8;
+        }
+
+        .modal-box,
+        .confirm-box {
+            color: #263F4B;
+            box-shadow: 0 14px 40px rgba(38, 63, 75, .16);
+        }
+
+        .modal-header h2 {
+            color: #AD3D65;
+            font-family: 'Matcha Block', sans-serif;
+            font-size: 30px;
+            font-weight: 400;
+        }
+
+        .close-modal {
+            color: #AD3D65;
+        }
+
+        .form-group label {
+            color: #263F4B;
+        }
+
+        .form-group input,
+        .form-group select {
+            font-family: Inter, sans-serif;
+            color: #263F4B;
+            background: #FFFEFA;
+            border: 1px solid #D9E5E3;
+        }
+
+        .price-box {
+            background: #EAF8F8;
+        }
+
+        .price-total {
+            border-top-color: #CDE5E7;
+            color: #AD3D65;
+        }
+
+        .modal-actions .cancel-button {
+            background: #E9E9E9;
+            color: #555;
+        }
+
+        .modal-actions .cancel-button:hover {
+            background: #DCDCDC;
+        }
+
+        .status-pending {
+            color: #AD3D65;
+        }
+
+        .status-paid {
+            color: #21845F;
+        }
+
+        .status-action-button.reopen {
+            background: #AD3D65;
+        }
+
+        .status-action-button.reopen:hover {
+            background: #923252;
+        }
+
+        .confirm-box h3 {
+            color: #AD3D65;
+        }
+
+        .confirm-yes {
+            color: #fff;
+        }
+
+        .confirm-cancel {
+            background: #F0EEE8;
+        }
+
+        .confirm-cancel:hover {
+            background: #E4E1D9;
+        }
+
+        .table-container {
+            min-width: 0;
+        }
+
+        .table-container table {
+            min-width: 980px;
+        }
+
+        .transaction-toolbar button {
+            white-space: nowrap;
+        }
+
+        @media(max-width: 600px) {
+            .transaction-toolbar {
+                flex-direction: column;
+            }
+
+            .transaction-toolbar button {
+                width: 100%;
+            }
+
+            .modal-box {
+                padding: 20px;
+            }
+
+            .modal-header h2 {
+                font-size: 26px;
+            }
+
+            .modal-actions {
+                flex-wrap: wrap;
+            }
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="dashboard-container">
+
+    <!-- SIDEBAR: SAME STRUCTURE AS DASHBOARD -->
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <img src="./image/logo-pejoy.png" alt="Pejoy Logo">
+        </div>
+
+        <nav>
+            <a href="dashboard.html">Dashboard</a>
+            <a href="transactions.html" class="active">Transactions</a>
+            <a href="customers.html">Customers</a>
+            <a href="services.html">Services</a>
+            <a href="payments.html">Payments</a>
+            <a href="transactionlogs.html">Transaction Logs</a>
+            <a href="outlets.html">Outlets</a>
+            <a href="staff.html">Staff</a>
+            <a href="discounts.html">Discounts</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <img src="./image/cat-logout.png" alt="Pejoy Cat" class="cat-logout">
+            <a href="#" id="logoutButton">Log Out</a>
+        </div>
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <section class="dashboard-content">
+
+            <h1>Transactions</h1>
+            <p class="subtitle">Manage and monitor all laundry transactions.</p>
+
+
+            <!-- SUMMARY CARDS -->
+            <div class="summary-container">
+
+                <div class="summary-card">
+                    <p>Total Orders</p>
+                    <h2 id="totalOrders">0</h2>
+                </div>
+
+                <div class="summary-card">
+                    <p>In Progress</p>
+                    <h2 id="inProgressOrders">0</h2>
+                </div>
+
+                <div class="summary-card">
+                    <p>Completed</p>
+                    <h2 id="completedOrders">0</h2>
+                </div>
+
+                <div class="summary-card">
+                    <p>Pending Payment</p>
+                    <h2 id="pendingOrders">0</h2>
+                </div>
+
+            </div>
+
+
+            <!-- TRANSACTION TABLE -->
+            <div class="table-container">
+
+                <div class="transaction-list-header">
+                    <h2>Transaction List</h2>
+                    <button type="button" id="newTransactionButton">
+                        + New Transaction
+                    </button>
+                </div>
+
+                <div class="transaction-toolbar">
+                    <input
+                        type="text"
+                        id="searchTransaction"
+                        placeholder="Search transaction, customer, or service..."
+                    >
+                </div>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Transaction ID</th>
+                            <th>Customer</th>
+                            <th>Date</th>
+                            <th>Service</th>
+                            <th>Total Price</th>
+                            <th>Payment Status</th>
+                            <th>Order Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="transactionTable">
+                        <tr>
+                            <td colspan="8">Loading transactions...</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+            </div>
+
+        </section>
+    </main>
+
+</div>
+
+
+<!-- NEW TRANSACTION MODAL -->
+<div class="modal-overlay" id="transactionModal">
+
+    <div class="modal-box">
+
+        <div class="modal-header">
+            <h2>New Transaction</h2>
+            <button type="button" class="close-modal" id="closeModal">&times;</button>
+        </div>
+
+        <form id="transactionForm">
+
+            <div class="form-group">
+                <label for="customerId">Customer ID</label>
+
+                <input
+                    type="text"
+                    id="customerId"
+                    placeholder="Example: CS001"
+                    required
+                >
+            </div>
+
+
+            <div class="form-group">
+                <label for="serviceSelect">Laundry Service</label>
+
+                <select id="serviceSelect" required>
+                    <option value="">Loading services...</option>
+                </select>
+
+                <p class="service-description" id="serviceDescription">
+                    Select a laundry service.
+                </p>
+            </div>
+
+
+            <div class="form-group">
+                <label for="quantity">Quantity</label>
+
+                <input
+                    type="number"
+                    id="quantity"
+                    min="1"
+                    step="1"
+                    placeholder="Enter quantity"
+                    required
+                >
+            </div>
+
+
+            <!-- PRICE SUMMARY -->
+            <div class="price-box">
+
+                <div class="price-row">
+                    <span>Service Price</span>
+                    <span id="servicePrice">Rp0</span>
+                </div>
+
+                <div class="price-row">
+                    <span>Quantity</span>
+                    <span id="quantityDisplay">0</span>
+                </div>
+
+                <div class="price-row">
+                    <span>Subtotal</span>
+                    <span id="subtotal">Rp0</span>
+                </div>
+
+                <div class="price-row price-total">
+                    <span>Total Price</span>
+                    <span id="totalPrice">Rp0</span>
+                </div>
+
+            </div>
+
+
+            <div class="modal-actions">
+
+                <button
+                    type="button"
+                    class="cancel-button"
+                    id="cancelModal"
+                >
+                    Cancel
+                </button>
+
+                <button type="submit" id="saveTransaction">
+                    Save Transaction
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+
+<!-- CUSTOM TOAST NOTIFICATION -->
+<div id="toastNotification" class="toast-notification" role="status" aria-live="polite">
+    <div>
+        <strong id="toastTitle">Notification</strong>
+        <p id="toastMessage"></p>
+    </div>
+</div>
+
+
+<!-- CUSTOM STATUS CONFIRMATION -->
+<div class="confirm-overlay" id="statusConfirmModal">
+
+    <div class="confirm-box" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+
+        <h3 id="confirmTitle">Confirm Status Change</h3>
+        <p id="confirmMessage"></p>
+
+        <div class="confirm-actions">
+
+            <button type="button" class="confirm-cancel" id="cancelStatusConfirm">
+                Cancel
+            </button>
+
+            <button type="button" class="confirm-yes" id="acceptStatusConfirm">
+                Yes, continue
+            </button>
+
+        </div>
+
+    </div>
+</div>
+
+
+<!-- LOGOUT CONFIRMATION MODAL -->
+<div class="logout-modal" id="logoutModal">
+
+    <div class="logout-modal-content">
+
+        <div class="logout-icon">
+            <span>!</span>
+        </div>
+
+        <h2>Confirm Logout</h2>
+
+        <p>
+            Are you sure you want to log out from Laundry Pejoy?
+        </p>
+
+        <div class="logout-actions">
+
+            <button
+                type="button"
+                class="logout-cancel-button"
+                id="cancelLogout"
+            >
+                Cancel
+            </button>
+
+            <button
+                type="button"
+                class="logout-confirm-button"
+                id="confirmLogout"
+            >
+                Yes, Log Out
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+    const modal = document.getElementById("transactionModal");
+    const serviceSelect = document.getElementById("serviceSelect");
+    const quantityInput = document.getElementById("quantity");
+    const transactionTable = document.getElementById("transactionTable");
+
+    let services = [];
+    let transactions = [];
+
+
+    // FORMAT RUPIAH
+    function formatRupiah(number) {
+        return "Rp" + Number(number || 0).toLocaleString("id-ID");
+    }
+
+
+    // CUSTOM TOAST NOTIFICATION
+    let toastTimer;
+
+    function showToast(message, type = "success", title = "") {
+
+        const toast = document.getElementById("toastNotification");
+
+        document.getElementById("toastTitle").textContent =
+            title || (type === "error" ? "Something went wrong" : "Success");
+
+        document.getElementById("toastMessage").textContent = message;
+
+        toast.classList.toggle("error", type === "error");
+        toast.classList.add("show");
+
+        clearTimeout(toastTimer);
+
+        toastTimer = setTimeout(() => {
+            toast.classList.remove("show");
+        }, 3500);
+    }
+
+
+    // CUSTOM CONFIRMATION MODAL
+    function showStatusConfirmation(message) {
+
+        return new Promise(resolve => {
+
+            const overlay = document.getElementById("statusConfirmModal");
+            const messageElement = document.getElementById("confirmMessage");
+            const cancelButton = document.getElementById("cancelStatusConfirm");
+            const acceptButton = document.getElementById("acceptStatusConfirm");
+
+            messageElement.textContent = message;
+            overlay.style.display = "flex";
+
+            function finish(answer) {
+
+                overlay.style.display = "none";
+
+                cancelButton.removeEventListener("click", cancelHandler);
+                acceptButton.removeEventListener("click", acceptHandler);
+                overlay.removeEventListener("click", outsideHandler);
+
+                resolve(answer);
+            }
+
+            function cancelHandler() {
+                finish(false);
+            }
+
+            function acceptHandler() {
+                finish(true);
+            }
+
+            function outsideHandler(event) {
+                if (event.target === overlay) {
+                    finish(false);
+                }
+            }
+
+            cancelButton.addEventListener("click", cancelHandler);
+            acceptButton.addEventListener("click", acceptHandler);
+            overlay.addEventListener("click", outsideHandler);
+
+        });
+    }
+
+
+    // ESCAPE HTML
+    function escapeHTML(value) {
+
+        return String(value ?? "").replace(/[&<>"']/g, function(character) {
+
+            return {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            }[character];
+
+        });
+    }
+
+
+    // LOAD SERVICES
+    async function loadServices() {
+
+        try {
+
+            const response = await fetch("http://localhost:3000/api/services");
+
+            if (!response.ok) {
+                throw new Error("Failed to load services");
+            }
+
+            services = await response.json();
+
+            serviceSelect.innerHTML =
+                '<option value="">Select service</option>';
+
+            services.forEach(service => {
+
+                const option = document.createElement("option");
+
+                option.value = service.servicesid;
+
+                option.textContent =
+                    `${service.servicesname} - ${formatRupiah(service.b_price)}`;
+
+                serviceSelect.appendChild(option);
+
+            });
+
+        } catch (error) {
+
+            console.error(error);
+
+            serviceSelect.innerHTML =
+                '<option value="">Failed to load services</option>';
+
+        }
+    }
+
+
+    // GET CURRENT SUBTOTAL
+    function getSubtotal() {
+
+        const service = services.find(
+            item => item.servicesid === serviceSelect.value
+        );
+
+        const quantity = Number(quantityInput.value) || 0;
+
+        if (!service || quantity <= 0) {
+            return 0;
+        }
+
+        return Number(service.b_price) * quantity;
+    }
+
+
+    // UPDATE PRICE PREVIEW
+    function updatePrice() {
+
+        const service = services.find(
+            item => item.servicesid === serviceSelect.value
+        );
+
+        const quantity = Number(quantityInput.value) || 0;
+        const subtotal = getSubtotal();
+
+        if (!service) {
+
+            document.getElementById("servicePrice").textContent = "Rp0";
+            document.getElementById("quantityDisplay").textContent = "0";
+            document.getElementById("subtotal").textContent = "Rp0";
+
+            document.getElementById("serviceDescription").textContent =
+                "Select a laundry service.";
+
+        } else {
+
+            document.getElementById("servicePrice").textContent =
+                formatRupiah(service.b_price);
+
+            document.getElementById("quantityDisplay").textContent =
+                quantity + " " + service.c_unit;
+
+            document.getElementById("subtotal").textContent =
+                formatRupiah(subtotal);
+
+            document.getElementById("serviceDescription").textContent =
+                `${service.categoryname} | Estimated ${service.estimatedhours} hours`;
+
+        }
+
+        document.getElementById("totalPrice").textContent =
+            formatRupiah(subtotal);
+    }
+
+
+    serviceSelect.addEventListener("change", updatePrice);
+    quantityInput.addEventListener("input", updatePrice);
+
+
+    // OPEN AND CLOSE MODAL
+    document.getElementById("newTransactionButton").onclick = async () => {
+
+        modal.style.display = "flex";
+        updatePrice();
+
+    };
+
+
+    function closeModal() {
+        modal.style.display = "none";
+    }
+
+
+    document.getElementById("closeModal").onclick = closeModal;
+    document.getElementById("cancelModal").onclick = closeModal;
+
+
+    modal.addEventListener("click", function(event) {
+
+        if (event.target === modal) {
+            closeModal();
+        }
+
+    });
+
+
+    // LOAD TRANSACTIONS
+    async function loadTransactions() {
+
+        try {
+
+            const response = await fetch(
+                "http://localhost:3000/api/transactions"
+            );
+
+            if (!response.ok) {
+                throw new Error("Failed to load transactions");
+            }
+
+            transactions = await response.json();
+
+            updateSummary();
+            renderTransactions();
+
+        } catch (error) {
+
+            console.error(error);
+
+            transactionTable.innerHTML =
+                '<tr><td colspan="8">Failed to load transactions</td></tr>';
+
+        }
+    }
+
+
+    // UPDATE SUMMARY CARDS
+    function updateSummary() {
+
+        const total = transactions.length;
+
+        const pending = transactions.filter(item =>
+            String(item.paymentstatus || "").trim().toLowerCase() === "pending"
+        ).length;
+
+        const completed = transactions.filter(item =>
+            String(item.orderstatus || "").trim().toLowerCase() === "completed"
+        ).length;
+
+        const inProgress = transactions.filter(item =>
+            String(item.orderstatus || "").trim().toLowerCase() === "in progress"
+        ).length;
+
+        document.getElementById("totalOrders").textContent = total;
+        document.getElementById("pendingOrders").textContent = pending;
+        document.getElementById("completedOrders").textContent = completed;
+        document.getElementById("inProgressOrders").textContent = inProgress;
+
+    }
+
+
+    // RENDER TRANSACTION TABLE
+    function renderTransactions() {
+
+        const keyword = document
+            .getElementById("searchTransaction")
+            .value.toLowerCase();
+
+        const filtered = transactions.filter(item => {
+
+            const searchable = [
+                item.transactionid,
+                item.customername,
+                item.servicename,
+                item.paymentstatus,
+                item.orderstatus
+            ].join(" ").toLowerCase();
+
+            return searchable.includes(keyword);
+
+        });
+
+
+        if (filtered.length === 0) {
+
+            transactionTable.innerHTML =
+                '<tr><td colspan="8">No transactions found.</td></tr>';
+
+            return;
+        }
+
+
+        transactionTable.innerHTML = filtered.map(item => {
+
+            const paymentStatus = String(item.paymentstatus || "Pending");
+
+            const paymentClass = paymentStatus.toLowerCase() === "paid"
+                ? "status-paid"
+                : "status-pending";
+
+
+            const orderStatus = String(item.orderstatus || "In Progress");
+
+            const isCompleted = orderStatus.toLowerCase() === "completed";
+
+            const orderClass = isCompleted
+                ? "order-completed"
+                : "order-in-progress";
+
+
+            const nextStatus = isCompleted ? "In Progress" : "Completed";
+
+            const actionLabel = isCompleted
+                ? "Mark as In Progress"
+                : "Mark as Completed";
+
+            const actionClass = isCompleted ? "reopen" : "";
+
+
+            const date = item.transactiondate
+                ? new Date(item.transactiondate).toLocaleDateString("id-ID")
+                : "-";
+
+
+            return `
+                <tr>
+                    <td>${escapeHTML(item.transactionid)}</td>
+                    <td>${escapeHTML(item.customername)}</td>
+                    <td>${escapeHTML(date)}</td>
+                    <td>${escapeHTML(item.servicename)}</td>
+                    <td>${formatRupiah(item.totalprice)}</td>
+
+                    <td class="${paymentClass}">
+                        ${escapeHTML(paymentStatus)}
+                    </td>
+
+                    <td>
+                        <span class="order-status ${orderClass}">
+                            ${escapeHTML(orderStatus)}
+                        </span>
+                    </td>
+
+                    <td>
+                        <button
+                            type="button"
+                            class="status-action-button ${actionClass}"
+                            data-transid="${escapeHTML(item.transactionid)}"
+                            data-next-status="${nextStatus}"
+                        >
+                            ${actionLabel}
+                        </button>
+                    </td>
+                </tr>
+            `;
+
+        }).join("");
+
+    }
+
+
+    // UPDATE ORDER STATUS
+    async function updateOrderStatus(transid, nextStatus, button) {
+
+        const confirmed = await showStatusConfirmation(
+            `Change order ${transid} status to ${nextStatus}?`
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Updating...";
+
+        try {
+
+            const response = await fetch(
+                `http://localhost:3000/api/transactions/${encodeURIComponent(transid)}/status`,
+                {
+                    method: "PATCH",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        orderstatus: nextStatus
+                    })
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    result.message || "Failed to update order status."
+                );
+            }
+
+            showToast(
+                result.message || "Order status updated successfully."
+            );
+
+            await loadTransactions();
+
+        } catch (error) {
+
+            showToast(error.message, "error");
+
+            button.disabled = false;
+
+            button.textContent = nextStatus === "Completed"
+                ? "Mark as Completed"
+                : "Mark as In Progress";
+
+        }
+    }
+
+
+    // HANDLE STATUS BUTTON CLICKS
+    transactionTable.addEventListener("click", function(event) {
+
+        const button = event.target.closest(".status-action-button");
+
+        if (!button) {
+            return;
+        }
+
+        updateOrderStatus(
+            button.dataset.transid,
+            button.dataset.nextStatus,
+            button
+        );
+
+    });
+
+
+    // SEARCH
+    document.getElementById("searchTransaction")
+        .addEventListener("input", renderTransactions);
+
+
+    // SAVE TRANSACTION
+    document.getElementById("transactionForm")
+        .addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            const button = document.getElementById("saveTransaction");
+
+            const customerid =
+                document.getElementById("customerId").value.trim();
+
+            const servicesid = serviceSelect.value;
+            const quantity = Number(quantityInput.value);
+
+
+            if (!customerid) {
+
+                showToast(
+                    "Please enter Customer ID.",
+                    "error"
+                );
+
+                return;
+            }
+
+
+            if (!Number.isInteger(quantity) || quantity <= 0) {
+
+                showToast(
+                    "Quantity must be a positive whole number.",
+                    "error"
+                );
+
+                return;
+            }
+
+
+            if (!servicesid) {
+
+                showToast(
+                    "Please select a laundry service.",
+                    "error"
+                );
+
+                return;
+            }
+
+
+            button.disabled = true;
+            button.textContent = "Saving...";
+
+            try {
+
+                const response = await fetch(
+                    "http://localhost:3000/api/transactions",
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify({
+                            customerid,
+                            servicesid,
+                            quantity
+                        })
+                    }
+                );
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        result.message || "Failed to save transaction."
+                    );
+                }
+
+
+                // SUCCESS NOTIFICATION
+                showToast(
+                    "ID: " + result.transid +
+                    "\nTotal: " + formatRupiah(result.totalprice),
+                    "success",
+                    "Transaction saved successfully!"
+                );
+
+
+                this.reset();
+
+                updatePrice();
+                closeModal();
+
+                await loadTransactions();
+
+            } catch (error) {
+
+                showToast(error.message, "error");
+
+            } finally {
+
+                button.disabled = false;
+                button.textContent = "Save Transaction";
+
+            }
+
+        });
+
+
+    // INITIALIZE
+    loadServices();
+    loadTransactions();
+
+</script>
+
+
+<!-- LOGIN & LOGOUT SCRIPT -->
+<script src="script.js"></script>
+
+</body>
+</html>

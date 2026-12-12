@@ -1,0 +1,1012 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Outlets - Laundry Pejoy</title>
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        .outlet-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .outlet-search {
+            width: 300px;
+            max-width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .outlet-button {
+            background: #35b6c5;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .outlet-button:hover {
+            background: #279eac;
+        }
+
+        .action-button {
+            border: none;
+            padding: 7px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-right: 5px;
+        }
+
+        .edit-button {
+            background: #e5f5f7;
+            color: #218b98;
+        }
+
+        .delete-button {
+            background: #ffe9ed;
+            color: #c04c69;
+        }
+
+        /* ADD / EDIT MODAL */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.45);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal-box {
+            background: white;
+            width: 450px;
+            max-width: 100%;
+            padding: 28px;
+            border-radius: 15px;
+        }
+
+        .modal-box h2 {
+            margin-top: 0;
+            color: #294653;
+        }
+
+        .modal-box label {
+            display: block;
+            margin: 14px 0 6px;
+            font-weight: 600;
+            color: #294653;
+        }
+
+        .modal-box input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 7px;
+            font-size: 14px;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 22px;
+        }
+
+        .cancel-button {
+            background: #999;
+            color: white;
+            border: none;
+            padding: 11px 17px;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        .save-button {
+            background: #35b6c5;
+            color: white;
+            border: none;
+            padding: 11px 17px;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        .save-button:disabled,
+        .delete-confirm-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 25px;
+            color: #888;
+        }
+
+        /* DELETE CONFIRMATION MODAL */
+        .delete-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            z-index: 1100;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .delete-modal-box {
+            background: white;
+            width: 500px;
+            max-width: 100%;
+            padding: 35px;
+            border-radius: 18px;
+            text-align: center;
+            box-sizing: border-box;
+            animation: modalAppear 0.25s ease;
+        }
+
+        @keyframes modalAppear {
+            from {
+                opacity: 0;
+                transform: scale(0.94);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .delete-icon-wrapper {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: #fce9ed;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0 auto 25px;
+        }
+
+        .delete-icon-wrapper svg {
+            width: 42px;
+            height: 42px;
+            stroke: #c04c69;
+            stroke-width: 2.2;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .delete-modal-box h2 {
+            color: #294653;
+            font-size: 27px;
+            margin: 0 0 15px;
+        }
+
+        .delete-modal-box p {
+            color: #777;
+            font-size: 16px;
+            line-height: 1.6;
+            margin: 0 0 28px;
+        }
+
+        .delete-modal-box p strong {
+            color: #c04c69;
+        }
+
+        .delete-modal-actions {
+            display: flex;
+            gap: 13px;
+        }
+
+        .delete-cancel-button,
+        .delete-confirm-button {
+            flex: 1;
+            padding: 15px 12px;
+            border: none;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .delete-cancel-button {
+            background: #eeeeee;
+            color: #444;
+        }
+
+        .delete-confirm-button {
+            background: #c04c69;
+            color: white;
+        }
+
+        .delete-confirm-button:hover {
+            background: #a93e59;
+        }
+
+        /* CUSTOM TOAST */
+        .toast {
+            position: fixed;
+            top: 25px;
+            right: 25px;
+            min-width: 280px;
+            max-width: 380px;
+            padding: 18px 22px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            z-index: 2000;
+            opacity: 0;
+            transform: translateX(120%);
+            transition: all 0.35s ease;
+            pointer-events: none;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .toast-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .toast.success .toast-icon {
+            background: #e1f6ed;
+            color: #269b78;
+        }
+
+        .toast.error .toast-icon {
+            background: #fce8ed;
+            color: #b44362;
+        }
+
+        .toast-content h3 {
+            font-size: 15px;
+            margin: 0 0 4px;
+            color: #29414b;
+        }
+
+        .toast-content p {
+            font-size: 13px;
+            color: #777;
+            line-height: 1.4;
+            margin: 0;
+        }
+
+        @media(max-width: 500px) {
+            .toast {
+                left: 15px;
+                right: 15px;
+                min-width: unset;
+            }
+
+            .delete-modal-box {
+                padding: 25px;
+            }
+
+            .delete-modal-actions {
+                flex-direction: column;
+            }
+        }
+
+        /* Approved Pejoy list styling: match Customers / Transactions */
+        .outlet-list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 12px;
+        }
+
+        .outlet-list-header h2 {
+            margin: 0;
+            color: #263F4B;
+            font-family: 'Inter', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .outlet-search {
+            display: block;
+            width: 100%;
+            max-width: none;
+            box-sizing: border-box;
+            padding: 12px;
+            margin: 0 0 20px;
+            border: 1px solid #DDDDDD;
+            border-radius: 9px;
+            background: #FFFFFF;
+            color: #263F4B;
+            font-family: 'Inter', sans-serif;
+            font-size: 13.333px;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .outlet-search::placeholder {
+            color: #888888;
+        }
+
+        .outlet-search:focus {
+            border-color: #35BBD0;
+            box-shadow: 0 0 0 3px rgba(53, 187, 208, 0.12);
+        }
+
+        .outlet-button {
+            background: #41BEDB;
+            color: #FFFFFF;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 9px;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            font-size: 13.333px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .outlet-button:hover {
+            background: #35B6C5;
+        }
+
+        .delete-modal-box h2 {
+            color: #AD3D65;
+            font-family: 'Inter', sans-serif;
+            font-size: 25px;
+            font-weight: 700;
+        }
+
+        @media (max-width: 600px) {
+            .outlet-list-header {
+                align-items: flex-start;
+            }
+        }
+    
+/* Add/Edit Outlet modal title — match the Add Service modal */
+#outletModal #modalTitle,
+#modalTitle {
+    font-family: "Matcha Block", sans-serif !important;
+    color: #AD3D65 !important;
+    font-size: 30px !important;
+    font-weight: normal !important;
+    line-height: 1.15;
+    margin-top: 0;
+    margin-bottom: 22px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="dashboard-container">
+
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <img src="./image/logo-pejoy.png" alt="Pejoy Logo">
+        </div>
+
+        <nav>
+            <a href="dashboard.html">Dashboard</a>
+            <a href="transactions.html">Transactions</a>
+            <a href="customers.html">Customers</a>
+            <a href="services.html">Services</a>
+            <a href="payments.html">Payments</a>
+            <a href="transactionlogs.html">Transaction Logs</a>
+            <a href="outlets.html" class="active">Outlets</a>
+            <a href="staff.html">Staff</a>
+            <a href="discounts.html">Discounts</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <img src="./image/cat-logout.png" alt="Pejoy Cat" class="cat-logout">
+            <a href="#" id="logoutButton">Log Out</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <h3>Laundry Pejoy</h3>
+            <span id="adminName">Admin</span>
+        </header>
+
+        <section class="dashboard-content">
+
+            <h1>Outlets</h1>
+            <p class="subtitle">Manage and monitor laundry outlet information.</p>
+
+            <div class="summary-container">
+                <div class="summary-card">
+                    <p>Total Outlets</p>
+                    <h2 id="totalOutlets">0</h2>
+                </div>
+            </div>
+
+            <div class="table-container">
+
+                <div class="outlet-list-header">
+                    <h2>Outlet List</h2>
+                    <button class="outlet-button" onclick="openAddModal()">
+                        + Add Outlet
+                    </button>
+                </div>
+
+                <input
+                    type="text"
+                    id="searchOutlet"
+                    class="outlet-search"
+                    placeholder="Search outlet ID or name..."
+                >
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Outlet ID</th>
+                            <th>Outlet Name</th>
+                            <th>Address</th>
+                            <th>Phone Number</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="outletTable">
+                        <tr>
+                            <td colspan="5" class="empty-message">
+                                Loading outlets...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+            </div>
+
+        </section>
+    </main>
+</div>
+
+<!-- ADD / EDIT MODAL -->
+<div class="modal-overlay" id="outletModal">
+
+    <div class="modal-box">
+
+        <h2 id="modalTitle">Add Outlet</h2>
+
+        <form id="outletForm">
+
+            <label for="outletname">Outlet Name</label>
+            <input
+                type="text"
+                id="outletname"
+                maxlength="100"
+                placeholder="Enter outlet name"
+                required
+            >
+
+            <label for="outletaddress">Outlet Address</label>
+            <input
+                type="text"
+                id="outletaddress"
+                maxlength="100"
+                placeholder="Enter outlet address"
+                required
+            >
+
+            <label for="outletnum">Phone Number</label>
+            <input
+                type="text"
+                id="outletnum"
+                maxlength="15"
+                placeholder="Enter phone number"
+                required
+            >
+
+            <div class="modal-actions">
+
+                <button
+                    type="button"
+                    class="cancel-button"
+                    onclick="closeModal()"
+                >
+                    Cancel
+                </button>
+
+                <button type="submit" class="save-button" id="saveOutletButton">
+                    Save Outlet
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+<!-- DELETE CONFIRMATION MODAL -->
+<div class="delete-modal-overlay" id="deleteModal">
+
+    <div class="delete-modal-box">
+
+        <div class="delete-icon-wrapper">
+            <svg viewBox="0 0 24 24">
+                <path d="M3 6h18"></path>
+                <path d="M8 6V4h8v2"></path>
+                <path d="M19 6l-1 14H6L5 6"></path>
+                <path d="M10 11v5"></path>
+                <path d="M14 11v5"></path>
+            </svg>
+        </div>
+
+        <h2>Delete Outlet?</h2>
+
+        <p>
+            Are you sure you want to delete
+            <strong id="deleteOutletName">this outlet</strong>?
+            This action cannot be undone.
+        </p>
+
+        <div class="delete-modal-actions">
+
+            <button
+                type="button"
+                class="delete-cancel-button"
+                onclick="closeDeleteModal()"
+            >
+                Cancel
+            </button>
+
+            <button
+                type="button"
+                class="delete-confirm-button"
+                id="confirmDeleteButton"
+                onclick="confirmDeleteOutlet()"
+            >
+                Delete
+            </button>
+
+        </div>
+
+    </div>
+</div>
+
+<!-- CUSTOM TOAST -->
+<div id="toast" class="toast">
+
+    <div class="toast-icon" id="toastIcon">✓</div>
+
+    <div class="toast-content">
+        <h3 id="toastTitle">Success</h3>
+        <p id="toastMessage">Operation completed successfully.</p>
+    </div>
+
+</div>
+
+<!-- LOGOUT CONFIRMATION MODAL -->
+<div class="logout-modal" id="logoutModal">
+    <div class="logout-modal-content">
+        <div class="logout-icon">
+            <svg viewBox="0 0 24 24" width="42" height="42" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                 stroke-linejoin="round">
+                <path d="M10 17l5-5-5-5"></path>
+                <path d="M15 12H3"></path>
+                <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"></path>
+            </svg>
+        </div>
+        <h2>Log Out?</h2>
+        <p>Are you sure you want to log out from your account?</p>
+        <div class="logout-actions">
+            <button type="button" class="logout-cancel-button" id="cancelLogout">Cancel</button>
+            <button type="button" class="logout-confirm-button" id="confirmLogout">Log Out</button>
+        </div>
+    </div>
+</div>
+
+<script src="script.js"></script>
+
+<script>
+    const API_URL = "http://localhost:3000/api";
+
+    let outletData = [];
+    let editMode = false;
+    let currentEditId = null;
+    let selectedDeleteId = null;
+    let toastTimeout;
+
+    // CUSTOM TOAST
+    function showToast(message, type = "success") {
+
+        const toast = document.getElementById("toast");
+        const toastIcon = document.getElementById("toastIcon");
+        const toastTitle = document.getElementById("toastTitle");
+        const toastMessage = document.getElementById("toastMessage");
+
+        clearTimeout(toastTimeout);
+
+        toast.className = "toast " + type;
+
+        toastIcon.textContent =
+            type === "success" ? "✓" : "!";
+
+        toastTitle.textContent =
+            type === "success" ? "Success" : "Error";
+
+        toastMessage.textContent = message;
+
+        toast.classList.add("show");
+
+        toastTimeout = setTimeout(() => {
+            toast.classList.remove("show");
+        }, 3000);
+    }
+
+    // LOAD OUTLETS
+    async function loadOutlets() {
+
+        const table = document.getElementById("outletTable");
+
+        try {
+
+            const response = await fetch(`${API_URL}/outlets`);
+
+            if (!response.ok) {
+                throw new Error("Failed to load outlets");
+            }
+
+            outletData = await response.json();
+
+            document.getElementById("totalOutlets").textContent =
+                outletData.length;
+
+            displayOutlets(outletData);
+
+        } catch (error) {
+
+            console.error(error);
+
+            table.innerHTML = `
+                <tr>
+                    <td colspan="5" class="empty-message">
+                        Unable to load outlets. Check the server.
+                    </td>
+                </tr>
+            `;
+        }
+    }
+
+    // PREVENT HTML INJECTION
+    function escapeHTML(value) {
+
+        return String(value ?? "").replace(/[&<>"']/g, char => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        })[char]);
+    }
+
+    // DISPLAY OUTLETS
+    function displayOutlets(data) {
+
+        const table = document.getElementById("outletTable");
+
+        if (data.length === 0) {
+
+            table.innerHTML = `
+                <tr>
+                    <td colspan="5" class="empty-message">
+                        No outlets found.
+                    </td>
+                </tr>
+            `;
+
+            return;
+        }
+
+        table.innerHTML = data.map(outlet => `
+            <tr>
+                <td>${escapeHTML(outlet.outletid)}</td>
+                <td>${escapeHTML(outlet.outletname)}</td>
+                <td>${escapeHTML(outlet.outletaddress)}</td>
+                <td>${escapeHTML(outlet.outletnum)}</td>
+
+                <td>
+                    <button
+                        class="action-button edit-button"
+                        onclick="editOutlet('${escapeHTML(outlet.outletid.trim())}')"
+                    >
+                        Edit
+                    </button>
+
+                    <button
+                        class="action-button delete-button"
+                        onclick="deleteOutlet('${escapeHTML(outlet.outletid.trim())}')"
+                    >
+                        Delete
+                    </button>
+                </td>
+            </tr>
+        `).join("");
+    }
+
+    // OPEN ADD MODAL
+    function openAddModal() {
+
+        editMode = false;
+        currentEditId = null;
+
+        document.getElementById("outletForm").reset();
+
+        document.getElementById("modalTitle").textContent =
+            "Add Outlet";
+
+        document.getElementById("saveOutletButton").textContent =
+            "Save Outlet";
+
+        document.getElementById("outletModal").style.display = "flex";
+    }
+
+    // CLOSE ADD / EDIT MODAL
+    function closeModal() {
+
+        document.getElementById("outletModal").style.display = "none";
+    }
+
+    // EDIT OUTLET
+    function editOutlet(id) {
+
+        const outlet = outletData.find(
+            item => item.outletid.trim() === id.trim()
+        );
+
+        if (!outlet) return;
+
+        editMode = true;
+        currentEditId = outlet.outletid.trim();
+
+        document.getElementById("modalTitle").textContent =
+            "Edit Outlet";
+
+        document.getElementById("saveOutletButton").textContent =
+            "Save Outlet";
+
+        document.getElementById("outletname").value =
+            outlet.outletname.trim();
+
+        document.getElementById("outletaddress").value =
+            outlet.outletaddress.trim();
+
+        document.getElementById("outletnum").value =
+            outlet.outletnum.trim();
+
+        document.getElementById("outletModal").style.display = "flex";
+    }
+
+    // ADD AND UPDATE OUTLET
+    document.getElementById("outletForm").addEventListener(
+        "submit",
+        async function(event) {
+
+            event.preventDefault();
+
+            const button = document.getElementById("saveOutletButton");
+
+            const outlet = {
+                outletname: document.getElementById("outletname").value.trim(),
+                outletaddress: document.getElementById("outletaddress").value.trim(),
+                outletnum: document.getElementById("outletnum").value.trim()
+            };
+
+            button.disabled = true;
+            button.textContent = "Saving...";
+
+            try {
+
+                const url = editMode
+                    ? `${API_URL}/outlets/${encodeURIComponent(currentEditId)}`
+                    : `${API_URL}/outlets`;
+
+                const response = await fetch(url, {
+                    method: editMode ? "PUT" : "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(outlet)
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        result.message ||
+                        result.error ||
+                        "Failed to save outlet"
+                    );
+                }
+
+                let successMessage;
+
+                if (editMode) {
+
+                    successMessage = "Outlet updated successfully!";
+
+                } else {
+
+                    const newId = result.outlet?.outletid;
+
+                    successMessage = newId
+                        ? `Outlet ${newId} added successfully!`
+                        : "Outlet added successfully!";
+                }
+
+                closeModal();
+
+                await loadOutlets();
+
+                showToast(successMessage, "success");
+
+            } catch (error) {
+
+                console.error(error);
+
+                showToast(error.message, "error");
+
+            } finally {
+
+                button.disabled = false;
+                button.textContent = "Save Outlet";
+            }
+        }
+    );
+
+    // OPEN DELETE CONFIRMATION MODAL
+    function deleteOutlet(id) {
+
+        const outlet = outletData.find(
+            item => item.outletid.trim() === id.trim()
+        );
+
+        if (!outlet) return;
+
+        selectedDeleteId = outlet.outletid.trim();
+
+        document.getElementById("deleteOutletName").textContent =
+            outlet.outletname;
+
+        document.getElementById("deleteModal").style.display = "flex";
+
+        document.getElementById("confirmDeleteButton").disabled = false;
+        document.getElementById("confirmDeleteButton").textContent = "Delete";
+    }
+
+    // CLOSE DELETE MODAL
+    function closeDeleteModal() {
+
+        document.getElementById("deleteModal").style.display = "none";
+
+        selectedDeleteId = null;
+    }
+
+    // CONFIRM DELETE OUTLET
+    async function confirmDeleteOutlet() {
+
+        if (!selectedDeleteId) return;
+
+        const id = selectedDeleteId;
+
+        const button = document.getElementById("confirmDeleteButton");
+
+        button.disabled = true;
+        button.textContent = "Deleting...";
+
+        try {
+
+            const response = await fetch(
+                `${API_URL}/outlets/${encodeURIComponent(id)}`,
+                {
+                    method: "DELETE"
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    result.message ||
+                    result.error ||
+                    "Failed to delete outlet"
+                );
+            }
+
+            closeDeleteModal();
+
+            await loadOutlets();
+
+            showToast("Outlet deleted successfully!", "success");
+
+        } catch (error) {
+
+            console.error(error);
+
+            showToast(error.message, "error");
+
+            button.disabled = false;
+            button.textContent = "Delete";
+        }
+    }
+
+    // SEARCH OUTLETS
+    document.getElementById("searchOutlet").addEventListener(
+        "input",
+        function() {
+
+            const keyword = this.value.toLowerCase().trim();
+
+            const filtered = outletData.filter(outlet =>
+
+                String(outlet.outletid).toLowerCase().includes(keyword) ||
+
+                String(outlet.outletname).toLowerCase().includes(keyword) ||
+
+                String(outlet.outletaddress).toLowerCase().includes(keyword) ||
+
+                String(outlet.outletnum).toLowerCase().includes(keyword)
+            );
+
+            displayOutlets(filtered);
+        }
+    );
+
+    // CLOSE MODALS WHEN CLICKING OUTSIDE
+    document.getElementById("outletModal").addEventListener(
+        "click",
+        function(event) {
+            if (event.target === this) {
+                closeModal();
+            }
+        }
+    );
+
+    document.getElementById("deleteModal").addEventListener(
+        "click",
+        function(event) {
+            if (event.target === this) {
+                closeDeleteModal();
+            }
+        }
+    );
+
+    // INITIALIZE PAGE
+    loadOutlets();
+
+</script>
+
+</body>
+</html>

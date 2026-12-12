@@ -1,0 +1,335 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Laundry Pejoy</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="dashboard-container">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+
+            <!-- PEJOY LOGO -->
+            <div class="sidebar-logo">
+                <img src="./image/logo-pejoy.png" alt="Pejoy Logo">
+            </div>
+
+            <!-- NAVIGATION -->
+            <nav>
+                <a href="dashboard.html" class="active">Dashboard</a>
+                <a href="transactions.html">Transactions</a>
+                <a href="customers.html">Customers</a>
+                <a href="services.html">Services</a>
+                <a href="payments.html">Payments</a>
+                <a href="transactionlogs.html">Transaction Logs</a>
+                <a href="outlets.html">Outlets</a>
+                <a href="staff.html">Staff</a>
+                <a href="discounts.html">Discounts</a>
+            </nav>
+
+            <!-- LOGOUT + CAT -->
+            <div class="sidebar-bottom">
+                <img
+                    src="./image/cat-logout.png"
+                    alt="Pejoy Cat"
+                    class="cat-logout"
+                >
+
+                <a href="#" id="logoutButton">Log Out</a>
+            </div>
+
+        </aside>
+
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+
+            <section class="dashboard-content">
+
+                <h1>Dashboard</h1>
+
+                <p class="subtitle" id="welcomeMessage">
+                    Welcome back!
+                </p>
+
+
+                <!-- SUMMARY CARDS -->
+                <div class="summary-container">
+
+                    <div class="summary-card">
+                        <p>Total Transactions</p>
+                        <h2 id="transactionsCount">0</h2>
+                    </div>
+
+                    <div class="summary-card">
+                        <p>Total Customers</p>
+                        <h2 id="customersCount">0</h2>
+                    </div>
+
+                    <div class="summary-card">
+                        <p>Total Services</p>
+                        <h2 id="servicesCount">0</h2>
+                    </div>
+
+                    <div class="summary-card">
+                        <p>Total Revenue</p>
+                        <h2 id="revenueCount">Rp0</h2>
+                    </div>
+
+                </div>
+
+
+                <!-- RECENT TRANSACTIONS -->
+                <div class="table-container">
+
+                    <h2>Recent Transactions</h2>
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Transaction ID</th>
+                                <th>Customer</th>
+                                <th>Date</th>
+                                <th>Total Price</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="recentTransactions">
+                            <tr>
+                                <td colspan="4">Loading transactions...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+
+    <!-- LOGOUT CONFIRMATION MODAL -->
+    <div class="logout-modal" id="logoutModal">
+
+        <div class="logout-modal-content">
+
+            <div class="logout-icon">
+                <span>!</span>
+            </div>
+
+            <h2>Confirm Logout</h2>
+
+            <p>
+                Are you sure you want to log out from Laundry Pejoy?
+            </p>
+
+            <div class="logout-actions">
+
+                <button
+                    type="button"
+                    class="logout-cancel-button"
+                    id="cancelLogout">
+                    Cancel
+                </button>
+
+                <button
+                    type="button"
+                    class="logout-confirm-button"
+                    id="confirmLogout">
+                    Yes, Log Out
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- DASHBOARD DATA -->
+    <script>
+
+        // CUSTOMER COUNT
+        async function loadCustomerCount() {
+            try {
+                const response = await fetch(
+                    "http://localhost:3000/api/customers/count"
+                );
+
+                if (!response.ok) {
+                    throw new Error("Failed to load customers");
+                }
+
+                const data = await response.json();
+
+                document.getElementById("customersCount").textContent =
+                    data.totalCustomers;
+
+            } catch (error) {
+                console.error("Gagal mengambil jumlah customer:", error);
+            }
+        }
+
+
+        // TRANSACTION COUNT
+        async function loadTransactionCount() {
+            try {
+                const response = await fetch(
+                    "http://localhost:3000/api/transactions/count"
+                );
+
+                if (!response.ok) {
+                    throw new Error("Failed to load transactions");
+                }
+
+                const data = await response.json();
+
+                document.getElementById("transactionsCount").textContent =
+                    data.totalTransactions;
+
+            } catch (error) {
+                console.error("Gagal mengambil jumlah transaksi:", error);
+            }
+        }
+
+
+        // SERVICE COUNT
+        async function loadServiceCount() {
+            try {
+                const response = await fetch(
+                    "http://localhost:3000/api/services/count"
+                );
+
+                if (!response.ok) {
+                    throw new Error("Failed to load services");
+                }
+
+                const data = await response.json();
+
+                document.getElementById("servicesCount").textContent =
+                    data.totalServices;
+
+            } catch (error) {
+                console.error("Gagal mengambil jumlah layanan:", error);
+            }
+        }
+
+
+        // TOTAL REVENUE
+        async function loadTotalRevenue() {
+            try {
+                const response = await fetch(
+                    "http://localhost:3000/api/dashboard/revenue"
+                );
+
+                if (!response.ok) {
+                    throw new Error("Failed to load total revenue");
+                }
+
+                const data = await response.json();
+
+                const revenue = Number(data.totalRevenue) || 0;
+
+                document.getElementById("revenueCount").textContent =
+                    revenue.toLocaleString("id-ID", {
+                        style: "currency",
+                        currency: "IDR",
+                        maximumFractionDigits: 0
+                    });
+
+            } catch (error) {
+                console.error("Gagal mengambil total revenue:", error);
+            }
+        }
+
+
+        // RECENT TRANSACTIONS
+        async function loadRecentTransactions() {
+            const tableBody = document.getElementById("recentTransactions");
+
+            try {
+                const response = await fetch(
+                    "http://localhost:3000/api/transactions"
+                );
+
+                if (!response.ok) {
+                    throw new Error("Failed to load recent transactions");
+                }
+
+                const transactions = await response.json();
+
+                tableBody.innerHTML = "";
+
+                if (transactions.length === 0) {
+                    tableBody.innerHTML = `
+                        <tr>
+                            <td colspan="4">No transactions available</td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                // DISPLAY 5 LATEST TRANSACTIONS
+                transactions.slice(0, 5).forEach(transaction => {
+
+                    const row = document.createElement("tr");
+
+                    const date = new Date(transaction.transactiondate)
+                        .toLocaleDateString("id-ID", {
+                            day: "2-digit",
+                            month: "short",
+                            year: "numeric",
+                            timeZone: "UTC"
+                        });
+
+                    const price = Number(transaction.totalprice)
+                        .toLocaleString("id-ID", {
+                            style: "currency",
+                            currency: "IDR",
+                            maximumFractionDigits: 0
+                        });
+
+                    row.innerHTML = `
+                        <td>${transaction.transactionid}</td>
+                        <td>${transaction.customername}</td>
+                        <td>${date}</td>
+                        <td>${price}</td>
+                    `;
+
+                    tableBody.appendChild(row);
+                });
+
+            } catch (error) {
+                console.error("Gagal mengambil transaksi terbaru:", error);
+
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="4">Failed to load transactions.</td>
+                    </tr>
+                `;
+            }
+        }
+
+
+        // RUN ALL DASHBOARD FUNCTIONS
+        loadCustomerCount();
+        loadTransactionCount();
+        loadServiceCount();
+        loadTotalRevenue();
+        loadRecentTransactions();
+
+    </script>
+
+
+    <!-- LOGIN & LOGOUT SCRIPT -->
+    <script src="script.js"></script>
+
+</body>
+</html>

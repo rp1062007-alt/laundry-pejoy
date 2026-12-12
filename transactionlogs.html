@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transaction Logs - Laundry Pejoy</title>
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        /* Transaction Logs: visual styling aligned with Transactions / Customers */
+        .table-container h2 {
+            margin: 0;
+            color: #263F4B;
+            font-family: 'Inter', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .table-container #searchLog {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            margin: 12px 0 20px;
+            border: 1px solid #DDDDDD;
+            border-radius: 9px;
+            background-color: #FFFFFF;
+            color: #263F4B;
+            font-family: 'Inter', sans-serif;
+            font-size: 13.333px;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .table-container #searchLog::placeholder {
+            color: #888888;
+        }
+
+        .table-container #searchLog:focus {
+            border-color: #35BBD0;
+            box-shadow: 0 0 0 3px rgba(53, 187, 208, 0.12);
+        }
+
+        .table-container table {
+            width: 100%;
+        }
+
+        .table-container table thead th {
+            background: #DDF3F3;
+            color: #263F4B;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="dashboard-container">
+
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <img src="./image/logo-pejoy.png" alt="Pejoy Logo">
+            </div>
+
+            <nav>
+                <a href="dashboard.html">Dashboard</a>
+                <a href="transactions.html">Transactions</a>
+                <a href="customers.html">Customers</a>
+                <a href="services.html">Services</a>
+                <a href="payments.html">Payments</a>
+                <a href="transactionlogs.html" class="active">Transaction Logs</a>
+                <a href="outlets.html">Outlets</a>
+                <a href="staff.html">Staff</a>
+                <a href="discounts.html">Discounts</a>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <img src="./image/cat-logout.png" alt="Pejoy Cat" class="cat-logout">
+                <a href="#" id="logoutButton">Log Out</a>
+            </div>
+        </aside>
+
+        <main class="main-content">
+
+            <header class="topbar">
+                <h3>Laundry Pejoy</h3>
+                <span id="adminName">Admin</span>
+            </header>
+
+            <section class="dashboard-content">
+
+                <h1>Transaction Logs</h1>
+                <p class="subtitle">View and monitor transaction activity records.</p>
+
+                <div class="summary-container">
+                    <div class="summary-card">
+                        <p>Total Logs</p>
+                        <h2 id="totalLogs">0</h2>
+                    </div>
+                </div>
+
+                <div class="table-container">
+
+                    <h2>Transaction History</h2>
+
+                    <input
+                        type="text"
+                        id="searchLog"
+                        placeholder="Search log ID, transaction ID, or notes..."
+                    >
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Log ID</th>
+                                <th>Transaction ID</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="logTable">
+                            <tr>
+                                <td colspan="3">
+                                    Loading transaction logs...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- LOGOUT CONFIRMATION MODAL -->
+    <div class="logout-modal" id="logoutModal">
+        <div class="logout-modal-content">
+
+            <div class="logout-icon">!</div>
+
+            <h2>Confirm Logout</h2>
+            <p>Are you sure you want to log out from your account?</p>
+
+            <div class="logout-actions">
+                <button
+                    type="button"
+                    class="logout-cancel-button"
+                    id="cancelLogout"
+                >
+                    Cancel
+                </button>
+
+                <button
+                    type="button"
+                    class="logout-confirm-button"
+                    id="confirmLogout"
+                >
+                    Yes, Log Out
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+
+    <script>
+        let logData = [];
+
+        // ESCAPE HTML
+        function escapeHTML(value) {
+            return String(value ?? "").replace(/[&<>"']/g, char => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            })[char]);
+        }
+
+        // LOAD TRANSACTION LOGS
+        async function loadLogs() {
+            const table = document.getElementById("logTable");
+
+            try {
+                const response = await fetch(
+                    "http://localhost:3000/api/transaction-logs"
+                );
+
+                if (!response.ok) {
+                    throw new Error("Failed to load transaction logs");
+                }
+
+                logData = await response.json();
+
+                document.getElementById("totalLogs").textContent =
+                    logData.length;
+
+                displayLogs(logData);
+
+            } catch (error) {
+                console.error("Error loading logs:", error);
+
+                table.innerHTML = `
+                    <tr>
+                        <td colspan="3">
+                            Unable to load transaction logs. Check the server.
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        // DISPLAY LOGS
+        function displayLogs(data) {
+            const table = document.getElementById("logTable");
+
+            if (data.length === 0) {
+                table.innerHTML = `
+                    <tr>
+                        <td colspan="3">
+                            No transaction logs found.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            table.innerHTML = data.map(log => `
+                <tr>
+                    <td>${escapeHTML(log.logid)}</td>
+                    <td>${escapeHTML(log.transid)}</td>
+                    <td>${escapeHTML(log.notes || "-")}</td>
+                </tr>
+            `).join("");
+        }
+
+        // SEARCH LOGS
+        document.getElementById("searchLog").addEventListener("input", function() {
+            const keyword = this.value.toLowerCase().trim();
+
+            const filteredLogs = logData.filter(log =>
+                String(log.logid || "").toLowerCase().includes(keyword) ||
+                String(log.transid || "").toLowerCase().includes(keyword) ||
+                String(log.notes || "").toLowerCase().includes(keyword)
+            );
+
+            displayLogs(filteredLogs);
+        });
+
+        // INITIAL LOAD
+        loadLogs();
+    </script>
+
+</body>
+</html>

@@ -151,7 +151,7 @@ body {
     align-items: center;
     color: #FFF9E8;
     flex-shrink: 0;
-    overflow-y: auto;
+    overflow-y: hidden;
     overflow-x: hidden;
 }
 

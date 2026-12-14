@@ -1,21 +1,22 @@
 const express = require("express");
 const cors = require("cors");
-const { Pool } = require("pg");
-require("dotenv").config();
 
+require("dotenv").config();
+const { Pool } = require("pg");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json());
+app.use(express.static(__dirname));
 
-// DATABASE CONNECTION
+// DATABASE CONNECTION - LOCALHOST
 const db = new Pool({
-    host: process.env.DB_HOST,
-    port: process.env.DB_PORT,
     user: process.env.DB_USER,
+    host: process.env.DB_HOST,
+    database: process.env.DB_NAME,
     password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME
+    port: process.env.DB_PORT || 5432
 });
 
 // CREATE TRANSACTION LOG

@@ -1048,7 +1048,7 @@
 
 
 <script>
-const API_URL = "http://localhost:3000/api/staff";
+const API_URL = "https://laundry-pejoy-production.up.railway.app/api/staff";
 
 let staffMembers = [];
 let outlets = [];
@@ -1147,7 +1147,7 @@ async function loadOutlets() {
     const select = document.getElementById("outletid");
 
     try {
-        const response = await fetch("http://localhost:3000/api/outlets");
+        const response = await fetch("https://laundry-pejoy-production.up.railway.app/api/outlets");
 
         if (!response.ok) {
             throw new Error("Gagal mengambil data outlet.");

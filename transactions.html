@@ -847,7 +847,7 @@
 
         try {
 
-            const response = await fetch("http://localhost:3000/api/services");
+            const response = await fetch("https://laundry-pejoy-production.up.railway.app/api/services");
 
             if (!response.ok) {
                 throw new Error("Failed to load services");
@@ -976,7 +976,7 @@
         try {
 
             const response = await fetch(
-                "http://localhost:3000/api/transactions"
+                "https://laundry-pejoy-production.up.railway.app/api/transactions"
             );
 
             if (!response.ok) {
@@ -1140,7 +1140,7 @@
         try {
 
             const response = await fetch(
-                `http://localhost:3000/api/transactions/${encodeURIComponent(transid)}/status`,
+                `https://laundry-pejoy-production.up.railway.app/api/transactions/${encodeURIComponent(transid)}/status`,
                 {
                     method: "PATCH",
 
@@ -1259,7 +1259,7 @@
             try {
 
                 const response = await fetch(
-                    "http://localhost:3000/api/transactions",
+                    "https://laundry-pejoy-production.up.railway.app/api/transactions",
                     {
                         method: "POST",
 

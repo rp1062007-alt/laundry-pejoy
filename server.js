@@ -10,14 +10,31 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(__dirname));
 
-// DATABASE CONNECTION - LOCALHOST
-const db = new Pool({
-    user: process.env.DB_USER,
-    host: process.env.DB_HOST,
-    database: process.env.DB_NAME,
-    password: process.env.DB_PASSWORD,
-    port: process.env.DB_PORT || 5432
-});
+
+// DATABASE CONNECTION - RAILWAY & LOCALHOST
+const db = process.env.DATABASE_URL
+    ? new Pool({
+        connectionString: process.env.DATABASE_URL,
+        ssl: { rejectUnauthorized: false }
+    })
+    : new Pool({
+        user: process.env.DB_USER,
+        host: process.env.DB_HOST,
+        database: process.env.DB_NAME,
+        password: process.env.DB_PASSWORD,
+        port: process.env.DB_PORT || 5432
+    });
+
+// TEST DATABASE CONNECTION
+db.connect()
+    .then(client => {
+        console.log("PostgreSQL berhasil terhubung!");
+        client.release();
+    })
+    .catch(error => {
+        console.error("Koneksi PostgreSQL gagal:", error.message);
+    });
+
 
 // CREATE TRANSACTION LOG
 async function createTransactionLog(client, transid, notes) {
